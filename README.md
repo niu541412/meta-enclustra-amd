@@ -241,6 +241,8 @@ MACHINE = "refdes-xu5-pe1-xczu2cg"
 bitbake petalinux-image-minimal
 ```
 
+> **Full image:** The XU1/ST1 build of `petalinux-image-full` was stopped due to limited disk space on the build host. Full image generation and boot remain unverified. Check available space with `df -h .` and review the WIC layout for Full. This layer sets the [400 MiB rootfs partition](#rootfs-partition-size) in the Minimal image configuration.
+
 ### Supported Machine Targets
 
 #### Andromeda
@@ -545,3 +547,18 @@ There is no dedicated reset for the USB PHY. This can result in failures to init
 
 #### Workaround
 An FSBL patch can be added to the yocto project as described in this [forum thread](https://adaptivesupport.amd.com/s/question/0D52E00006hpYs7SAE/144-usb-not-working-any-more?language=en_US).
+
+### 3. Packaging fails with `Cannot mkdir: Bad address` on Ubuntu 22.04
+
+#### Description
+Some Ubuntu 22.04 versions of `tar` can fail during `do_package`. The XU1/ST1 build hit this error in `linux-libc-headers` with `tar: ./usr/share: Cannot mkdir: Bad address`. See [Ubuntu bug 2161305](https://bugs.launchpad.net/ubuntu/+source/tar/+bug/2161305).
+
+#### Workaround
+If the task log shows this error, check the installed and available versions with `apt-cache policy tar`. On an isolated build VM, temporarily installing the following version allowed the XU1/ST1 build to proceed:
+
+```bash
+sudo apt-get install --allow-downgrades tar=1.34+dfsg-1build3
+bitbake petalinux-image-minimal
+```
+
+This older package lacks subsequent security fixes. After the build, restore the current version with `sudo apt-get install --only-upgrade tar`.
